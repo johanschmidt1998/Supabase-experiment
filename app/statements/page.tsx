@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 
@@ -7,44 +8,45 @@ type Company = {
   note: string | null;
 };
 
-export default async function StatementsPage() {
+export default function StatementsPage() {
+  return (
+    <main>
+      <Link href="/">Home</Link>
+      <h1>Companies</h1>
+      <Suspense fallback={<p>Loading companies...</p>}>
+        <CompanyList />
+      </Suspense>
+    </main>
+  );
+}
+
+async function CompanyList() {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("companies")
     .select("id, name, note");
 
   if (error) {
-    return (
-      <main>
-        <Link href="/">Home</Link>
-        <h1>Companies</h1>
-        <p>Error: {error.message}</p>
-      </main>
-    );
+    return <p>Error: {error.message}</p>;
   }
 
   const companies: Company[] = data ?? [];
 
-  return (
-    <main>
-      <Link href="/">Home</Link>
-      <h1>Companies</h1>
+  if (companies.length === 0) {
+    return <p>No companies to show right now.</p>;
+  }
 
-      {companies.length === 0 ? (
-        <p>No companies to show right now.</p>
-      ) : (
-        <>
-          <p>Number of companies: {companies.length}</p>
-          <ul>
-            {companies.map((company) => (
-              <li key={company.id}>
-                {company.name}
-                {company.note && <p>Note: {company.note}</p>}
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-    </main>
+  return (
+    <>
+      <p>Number of companies: {companies.length}</p>
+      <ul>
+        {companies.map((company) => (
+          <li key={company.id}>
+            {company.name}
+            {company.note && <p>Note: {company.note}</p>}
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
